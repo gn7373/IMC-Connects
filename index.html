@@ -4266,6 +4266,52 @@ header.site h1 em{ font-style: italic; color: var(--accent); }
   }
 }
 
+
+/* Browsing-page loading state: structural placeholders, not stale capacity. */
+.directory-skeleton-row{
+  display:flex;
+  align-items:center;
+  gap:14px;
+  min-height:94px;
+  padding:16px 18px;
+  border-bottom:1px solid var(--border);
+}
+.directory-skeleton-copy{display:flex;flex:1;min-width:0;flex-direction:column;gap:10px;}
+.directory-skeleton-portrait{
+  width:58px;height:65px;flex:none;border-radius:8px;
+}
+.directory-skeleton-line{height:12px;border-radius:6px;max-width:100%;}
+.directory-skeleton-line.name{width:60%;height:16px;}
+.directory-skeleton-line.role{width:84%;}
+.directory-skeleton-line.company{width:46%;}
+.directory-skeleton-profile{
+  padding:36px 28px;
+  display:flex;flex-direction:column;gap:26px;
+}
+.directory-skeleton-profile-header{display:flex;align-items:flex-start;gap:22px;}
+.directory-skeleton-profile-photo{width:156px;height:185px;flex:none;border-radius:10px;}
+.directory-skeleton-profile-copy{flex:1;display:flex;flex-direction:column;gap:14px;padding-top:16px;}
+.directory-skeleton-profile-section{display:flex;flex-direction:column;gap:12px;}
+.directory-skeleton-block{
+  background:linear-gradient(100deg,#e9e5e0 15%,#f5f2ec 40%,#e9e5e0 65%);
+  background-size:200% 100%;
+  animation:directorySkeletonShimmer 1.5s ease-in-out infinite;
+}
+@keyframes directorySkeletonShimmer{to{background-position-x:-200%;}}
+.directory-ready-reveal{animation:directoryContentReveal .32s ease-out both;}
+@keyframes directoryContentReveal{
+  from{opacity:0;transform:translateY(7px);}
+  to{opacity:1;transform:translateY(0);}
+}
+@media (max-width:767px){
+  .directory-skeleton-row{min-height:108px;padding:16px 20px;}
+  .directory-skeleton-portrait{width:72px;height:79px;}
+  .directory-skeleton-profile{display:none;}
+}
+@media (prefers-reduced-motion:reduce){
+  .directory-skeleton-block,.directory-ready-reveal{animation:none!important;}
+}
+
 </style>
 </head>
 <body>
@@ -6748,6 +6794,61 @@ function applySort(list){
   return list; // 'none' - unsorted, natural order
 }
 
+
+let directorySkeletonVisible = false;
+function showDirectorySkeleton(){
+  const list = document.getElementById('directoryList');
+  const right = document.getElementById('directoryRight');
+  const count = document.getElementById('directoryCount');
+  if(count) count.textContent = '';
+  if(!list) return;
+  if(directorySkeletonVisible) return;
+  directorySkeletonVisible = true;
+  list.classList.remove('directory-ready-reveal');
+  if(right) right.classList.remove('directory-ready-reveal');
+  const line = (kind, width) =>
+    '<div class="directory-skeleton-block directory-skeleton-line ' + kind + '"' +
+    (width ? ' style="width:' + width + '"' : '') + '></div>';
+  list.innerHTML = Array.from({length:6}, () =>
+    '<div class="directory-skeleton-row" aria-hidden="true">' +
+      '<div class="directory-skeleton-block directory-skeleton-portrait"></div>' +
+      '<div class="directory-skeleton-copy">' +
+        line('name') + line('role') + line('company') +
+      '</div></div>'
+  ).join('');
+  list.setAttribute('aria-busy','true');
+  if(right){
+    right.innerHTML = '<div class="directory-skeleton-profile" aria-hidden="true">' +
+      '<div class="directory-skeleton-profile-header">' +
+        '<div class="directory-skeleton-block directory-skeleton-profile-photo"></div>' +
+        '<div class="directory-skeleton-profile-copy">' +
+          line('name','70%') + line('role','90%') + line('company','55%') +
+        '</div></div>' +
+      '<div class="directory-skeleton-profile-section">' +
+        line('role','35%') + line('role','95%') + line('role','76%') +
+      '</div></div>';
+    right.setAttribute('aria-busy','true');
+  }
+}
+function revealDirectoryAfterLoading(){
+  if(!directorySkeletonVisible) return;
+  directorySkeletonVisible = false;
+  const list = document.getElementById('directoryList');
+  const right = document.getElementById('directoryRight');
+  if(list){
+    list.removeAttribute('aria-busy');
+    list.classList.remove('directory-ready-reveal');
+    void list.offsetWidth;
+    list.classList.add('directory-ready-reveal');
+  }
+  if(right){
+    right.removeAttribute('aria-busy');
+    right.classList.remove('directory-ready-reveal');
+    void right.offsetWidth;
+    right.classList.add('directory-ready-reveal');
+  }
+}
+
 function renderGrid(){
   // Never show signup-time/stale capacity on the visible Browse page.
   // A brand-new browser has no trustworthy local snapshot, and Apps Script
@@ -6757,8 +6858,8 @@ function renderGrid(){
     const list = document.getElementById('directoryList');
     const countEl = document.getElementById('directoryCount');
     if(countEl) countEl.textContent = '';
-    if(list) list.innerHTML = '<div class="directory-empty">Checking live availability…</div>';
-    setStatus('Checking live availability…', 'loading');
+    showDirectorySkeleton();
+    setStatus(null);
     return;
   }
   if(currentView === 'listing') setStatus(null);
@@ -6783,6 +6884,7 @@ function renderGrid(){
     }
   }
   renderProfilePanel();
+  revealDirectoryAfterLoading();
 }
 
 // Set to true right before a renderGrid() call that's specifically a
