@@ -198,19 +198,27 @@ header.site{
   position: relative;
   overflow: hidden;
 }
-/* Soft desktop edge treatment. The Arch remains aligned to the right edge
-   (as designed); a narrow fade prevents its artwork from ending abruptly
-   against the viewport boundary without moving the logo or hero copy. */
-@media (min-width:768px){
-  .hero-top::after{
+/* Landing desktop frame: a real warm gutter, rather than a virtually
+   invisible edge overlay. Keep this scoped to the landing page only so
+   the browse/workspace layout and mobile composition are unaffected. */
+@media (min-width:1200px){
+  #heroLanding{background:#f4f2ee;}
+  #heroLanding .hero-top{
+    width:calc(100% - 40px);
+    margin-inline:20px;
+    background:#fff;
+    border-radius:14px;
+    overflow:hidden;
+  }
+  /* Let the outer branches dissolve before meeting the right frame edge. */
+  #heroLanding .hero-top::after{
     content:"";
     position:absolute;
     inset:0;
     z-index:3;
     pointer-events:none;
-    background:
-      linear-gradient(to right, #fff, rgba(255,255,255,0)) left center / 40px 100% no-repeat,
-      linear-gradient(to left, #fff, rgba(255,255,255,0)) right center / 48px 100% no-repeat;
+    background:linear-gradient(to left, #fff 0%, rgba(255,255,255,.92) 12%, rgba(255,255,255,0) 100%)
+      right center / 92px 100% no-repeat;
   }
 }
 /* Northwestern Arch illustration (2026-10-21, replaces the old Gothic
@@ -4722,7 +4730,7 @@ window.scrollTo(0, 0);
 // pushed since this tab loaded, so it shows a small "refresh to update"
 // banner instead of leaving someone stuck on stale cached code with no
 // way to know a change even happened.
-const BUILD_VERSION = "2026-12-16-hero-soft-edges-88";
+const BUILD_VERSION = "2026-12-16-hero-inset-89";
 
 /* ============================================================
    ORGANIZER CONFIG — edit this block for your own Sheet + Form.
